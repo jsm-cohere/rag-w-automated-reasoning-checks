@@ -1,13 +1,15 @@
 import React, { useRef, useEffect } from 'react';
 import { ChatMessage } from '../shared/types';
 import { MessageBubble } from './MessageBubble';
+import { LoadingIndicator } from './LoadingIndicator';
 import { theme } from '../styles/theme';
 
 interface ChatWindowProps {
   messages: ChatMessage[];
+  isLoading?: boolean;
 }
 
-export const ChatWindow: React.FC<ChatWindowProps> = ({ messages }) => {
+export const ChatWindow: React.FC<ChatWindowProps> = ({ messages, isLoading }) => {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -44,6 +46,11 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ messages }) => {
       {messages.map((msg) => (
         <MessageBubble key={msg.id} message={msg} />
       ))}
+      {isLoading && (
+        <div style={{ alignSelf: 'flex-start' }}>
+          <LoadingIndicator />
+        </div>
+      )}
       <div ref={bottomRef} />
     </div>
   );

@@ -32,7 +32,11 @@ export async function generate(
   });
 
   const answer = response.message.content?.[0]?.text ?? '';
-  const sources: SourceReference[] = chunks.map(chunk => chunk.source);
+  const sources: SourceReference[] = chunks.map(chunk => ({
+    filename: chunk.source.filename,
+    chunkIndex: chunk.source.chunkIndex,
+    text: chunk.text,
+  }));
 
   return { answer, sources };
 }

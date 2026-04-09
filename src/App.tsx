@@ -140,7 +140,7 @@ const App: React.FC = () => {
         </div>
       ) : (
         <>
-          <ChatWindow messages={messages} />
+          <ChatWindow messages={messages} isLoading={isLoading} />
           <QueryInput onSubmit={handleQuery} isLoading={isLoading} />
         </>
       )}

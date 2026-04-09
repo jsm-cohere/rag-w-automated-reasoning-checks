@@ -1,6 +1,7 @@
 export interface SourceReference {
   filename: string;
   chunkIndex: number;
+  text?: string;
 }
 
 export interface Chunk {
