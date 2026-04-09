@@ -15,6 +15,13 @@ export async function generate(
     .join('\n\n');
 
   const response = await cohere.chat({
+    // command-a-03-2025: Cohere's most capable model as of early 2025. Best for complex,
+    // multi-document reasoning over retrieved context.
+    // Alternatives:
+    //   - command-r-plus: slightly older flagship, lower cost, still strong for RAG
+    //   - command-r: faster and cheaper, good for simpler Q&A with shorter context windows
+    //   - command-r7b-12-2024: smallest/fastest, best for latency-sensitive or high-volume use cases
+    // Trade-off: capability vs. cost/latency — command-a gives the best answers but is the most expensive.
     model: 'command-a-03-2025',
     messages: [
       {
