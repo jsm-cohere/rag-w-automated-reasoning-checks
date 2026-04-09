@@ -1,6 +1,15 @@
 import { EmbeddedChunk, ScoredChunk, VectorStore } from '../shared/types';
 import { CohereClient } from 'cohere-ai';
 
+/**
+ * Cosine similarity measures the angle between two vectors, ignoring magnitude.
+ * Chosen because Cohere embeddings encode semantic meaning as direction, not scale.
+ *
+ * Alternatives:
+ *   - Dot product: faster, but biased toward higher-magnitude vectors (noisy without normalization)
+ *   - Euclidean distance: intuitive for spatial data, but sensitive to magnitude and less effective for dense text embeddings
+ *   - Manhattan distance: rarely used for dense embeddings; better suited to sparse/high-dimensional spaces
+ */
 export function cosineSimilarity(a: number[], b: number[]): number {
   let dot = 0;
   let magA = 0;

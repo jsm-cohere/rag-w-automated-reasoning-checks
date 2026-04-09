@@ -11,6 +11,10 @@ export async function embedChunks(chunks: Chunk[], apiKey: string): Promise<Embe
     const batch = chunks.slice(i, i + BATCH_SIZE);
     const texts = batch.map((c) => c.text);
 
+    console.log("texts ******************************")
+    console.dir(texts)
+    console.log("texts ******************************")
+
     const response = await cohere.embed({
       model: 'embed-english-v3.0',
       inputType: 'search_document',
@@ -18,6 +22,10 @@ export async function embedChunks(chunks: Chunk[], apiKey: string): Promise<Embe
     });
 
     const embeddings = response.embeddings as number[][];
+
+    console.log("embeddings ******************************")
+    console.dir(embeddings)
+    console.log("embeddings ******************************")
 
     for (let j = 0; j < batch.length; j++) {
       results.push({
