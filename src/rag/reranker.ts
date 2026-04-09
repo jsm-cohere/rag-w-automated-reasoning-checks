@@ -11,7 +11,7 @@ export async function rerank(
     const cohere = new CohereClient({ token: apiKey });
 
     const response = await cohere.rerank({
-      model: 'rerank-english-v3',
+      model: 'rerank-english-v3.0',
       query,
       documents: candidates.map(c => c.text),
       topN,

@@ -1,17 +1,12 @@
 import { ScoredChunk, GeneratorResponse, SourceReference } from '../shared/types';
-import { CohereClient } from 'cohere-ai';
+import { CohereClientV2 } from 'cohere-ai';
 
 export async function generate(
   query: string,
   chunks: ScoredChunk[],
   apiKey: string
 ): Promise<GeneratorResponse> {
-  const cohere = new CohereClient({ token: apiKey });
-
-  const systemPrompt =
-    'You are a precise assistant. Answer ONLY using the provided context. ' +
-    'Be accurate and traceable — reference the context when possible. ' +
-    'If the context does not contain the answer, say so clearly.';
+  const cohere = new CohereClientV2({ token: apiKey });
 
   const contextBlocks = chunks
     .map((chunk, i) =>
@@ -19,18 +14,24 @@ export async function generate(
     )
     .join('\n\n');
 
-  const userMessage = `Question: ${query}\n\nContext:\n${contextBlocks}`;
-
   const response = await cohere.chat({
-    model: 'command-r-plus',
+    model: 'command-a-03-2025',
     messages: [
-      { role: 'SYSTEM', content: systemPrompt },
-      { role: 'USER', content: userMessage },
+      {
+        role: 'system',
+        content:
+          'You are a precise assistant. Answer ONLY using the provided context. ' +
+          'Be accurate and traceable — reference the context when possible. ' +
+          'If the context does not contain the answer, say so clearly.',
+      },
+      {
+        role: 'user',
+        content: `Question: ${query}\n\nContext:\n${contextBlocks}`,
+      },
     ],
   });
 
-  const answer = response.text ?? '';
-
+  const answer = response.message.content?.[0]?.text ?? '';
   const sources: SourceReference[] = chunks.map(chunk => chunk.source);
 
   return { answer, sources };
