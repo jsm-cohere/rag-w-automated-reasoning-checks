@@ -43,6 +43,21 @@ export interface GeneratorResponse {
   sources: SourceReference[];
 }
 
+export type StepStatus = 'pending' | 'loading' | 'done' | 'error';
+
+export interface PipelineStep {
+  id: string;
+  label: string;
+  detail?: string;
+  status: StepStatus;
+}
+
+export interface QueryTrace {
+  id: string;
+  querySnippet: string;
+  steps: PipelineStep[];
+}
+
 export class VectorStoreError extends Error {
   constructor(message: string) {
     super(message);

@@ -1,19 +1,33 @@
 import React, { useEffect, useState } from 'react';
-import { ChatMessage, VectorStore, VectorStoreError } from './shared/types';
+import { ChatMessage, VectorStore, VectorStoreError, QueryTrace, StepStatus } from './shared/types';
 import { loadVectorStore } from './shared/vectorStore';
 import { runQuery } from './rag/ragPipeline';
 import { ChatWindow } from './components/ChatWindow';
 import { QueryInput } from './components/QueryInput';
 import { ErrorBanner } from './components/ErrorBanner';
 import { LoadingIndicator } from './components/LoadingIndicator';
+import { PipelinePanel } from './components/PipelinePanel';
 import { theme } from './styles/theme';
 
+const INITIAL_STEPS = [
+  { id: 'embed',    label: 'Semantic Search',   status: 'pending' as StepStatus },
+  { id: 'rerank',   label: 'Reranking',          status: 'pending' as StepStatus },
+  { id: 'generate', label: 'Generating Answer',  status: 'pending' as StepStatus },
+];
+
+function querySnippet(q: string): string {
+  const words = q.trim().split(/\s+/).slice(0, 7).join(' ');
+  return words.length < q.trim().length ? words + '…' : words;
+}
+
 const App: React.FC = () => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [store, setStore] = useState<VectorStore | null>(null);
+  const [messages, setMessages]       = useState<ChatMessage[]>([]);
+  const [isLoading, setIsLoading]     = useState(false);
+  const [error, setError]             = useState<string | null>(null);
+  const [store, setStore]             = useState<VectorStore | null>(null);
   const [storeLoading, setStoreLoading] = useState(true);
+  const [traces, setTraces]           = useState<QueryTrace[]>([]);
+  const [panelOpen, setPanelOpen]     = useState(true);
 
   const apiKey = import.meta.env.VITE_COHERE_API_KEY as string | undefined;
 
@@ -23,22 +37,18 @@ const App: React.FC = () => {
       setStoreLoading(false);
       return;
     }
-
     loadVectorStore('/vector-store.json')
-      .then((loaded) => {
-        setStore(loaded);
-        setStoreLoading(false);
-      })
+      .then(loaded => { setStore(loaded); setStoreLoading(false); })
       .catch((err: unknown) => {
         if (err instanceof VectorStoreError) {
           const msg = err.message.toLowerCase();
-          if (msg.includes('not found')) {
-            setError('Vector store not found. Please run `npm run ingest` first.');
-          } else if (msg.includes('malformed')) {
-            setError('Vector store is corrupted. Please re-run `npm run ingest`.');
-          } else {
-            setError(err.message);
-          }
+          setError(
+            msg.includes('not found')
+              ? 'Vector store not found. Please run `npm run ingest` first.'
+              : msg.includes('malformed')
+              ? 'Vector store is corrupted. Please re-run `npm run ingest`.'
+              : err.message,
+          );
         } else {
           setError('Failed to load vector store.');
         }
@@ -49,100 +59,96 @@ const App: React.FC = () => {
   const handleQuery = async (query: string) => {
     if (!store || !apiKey) return;
 
-    const userMessage: ChatMessage = {
+    // Add user message
+    setMessages(prev => [...prev, {
       id: crypto.randomUUID(),
       role: 'user',
       content: query,
       timestamp: new Date(),
-    };
-    setMessages((prev) => [...prev, userMessage]);
+    }]);
     setIsLoading(true);
 
+    // Create a new trace for this query
+    const traceId = crypto.randomUUID();
+    const newTrace: QueryTrace = {
+      id: traceId,
+      querySnippet: querySnippet(query),
+      steps: INITIAL_STEPS.map(s => ({ ...s })),
+    };
+    setTraces(prev => [...prev, newTrace]);
+    if (!panelOpen) setPanelOpen(true);
+
+    const updateStep = (stepId: string, status: StepStatus, detail?: string) => {
+      setTraces(prev => prev.map(t =>
+        t.id !== traceId ? t : {
+          ...t,
+          steps: t.steps.map(s => s.id === stepId ? { ...s, status, detail } : s),
+        }
+      ));
+    };
+
     try {
-      const result = await runQuery(query, store, apiKey);
-      const assistantMessage: ChatMessage = {
+      const result = await runQuery(query, store, apiKey, updateStep);
+      setMessages(prev => [...prev, {
         id: crypto.randomUUID(),
         role: 'assistant',
         content: result.answer,
         sources: result.sources,
         timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
+      }]);
     } catch (err: unknown) {
       const text = err instanceof Error ? err.message : 'An unexpected error occurred.';
-      const errorMessage: ChatMessage = {
+      setMessages(prev => [...prev, {
         id: crypto.randomUUID(),
         role: 'assistant',
         content: text,
         timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, errorMessage]);
+      }]);
+      // Mark current loading step as error
+      setTraces(prev => prev.map(t =>
+        t.id !== traceId ? t : {
+          ...t,
+          steps: t.steps.map(s => s.status === 'loading' ? { ...s, status: 'error' } : s),
+        }
+      ));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        backgroundColor: theme.bg,
-        color: theme.textPrimary,
-      }}
-    >
-      <header
-        style={{
-          flexShrink: 0,
-          padding: '14px 20px',
-          background: 'linear-gradient(135deg, #0d1117 0%, #161b22 100%)',
-          borderBottom: `1px solid ${theme.border}`,
-        }}
-      >
-        <h1
-          style={{
-            margin: 0,
-            fontSize: '18px',
-            fontWeight: 700,
-            background: theme.accentGradient,
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-          }}
-        >
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: theme.bg, color: theme.textPrimary }}>
+      {/* Header */}
+      <header style={{ flexShrink: 0, padding: '14px 20px', background: 'linear-gradient(135deg, #0d1117 0%, #161b22 100%)', borderBottom: `1px solid ${theme.border}` }}>
+        <h1 style={{ margin: 0, fontSize: '18px', fontWeight: 700, background: theme.accentGradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
           DefTech RAG Assistant
         </h1>
       </header>
 
+      {/* Body */}
       {error ? (
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '24px',
-          }}
-        >
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
           <ErrorBanner message={error} />
         </div>
       ) : storeLoading ? (
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <LoadingIndicator />
         </div>
       ) : (
-        <>
-          <ChatWindow messages={messages} isLoading={isLoading} />
-          <QueryInput onSubmit={handleQuery} isLoading={isLoading} />
-        </>
+        <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+          {/* Chat area */}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <ChatWindow messages={messages} isLoading={isLoading} />
+            <QueryInput onSubmit={handleQuery} isLoading={isLoading} />
+          </div>
+
+          {/* Pipeline panel */}
+          <PipelinePanel
+            traces={traces}
+            isOpen={panelOpen}
+            onToggle={() => setPanelOpen(o => !o)}
+          />
+        </div>
       )}
     </div>
   );
