@@ -1,0 +1,4 @@
+.env
+vector-store.json
+node_modules
+dist
