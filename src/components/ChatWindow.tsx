@@ -2,6 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { ChatMessage } from '../shared/types';
 import { MessageBubble } from './MessageBubble';
 import { LoadingIndicator } from './LoadingIndicator';
+import { useLanguage } from '../i18n/LanguageContext';
 import { theme } from '../styles/theme';
 
 interface ChatWindowProps {
@@ -10,6 +11,7 @@ interface ChatWindowProps {
 }
 
 export const ChatWindow: React.FC<ChatWindowProps> = ({ messages, isLoading }) => {
+  const { t } = useLanguage();
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ messages, isLoading }) =
             fontSize: '14px',
           }}
         >
-          Ask a question to get started.
+          {t('askToGetStarted')}
         </p>
       )}
       {messages.map((msg) => (

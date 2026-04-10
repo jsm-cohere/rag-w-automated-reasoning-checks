@@ -1,4 +1,4 @@
-import { EmbeddedChunk, ScoredChunk, VectorStore } from '../shared/types';
+import { EmbeddedChunk, Language, ScoredChunk, VectorStore } from '../shared/types';
 import { CohereClient } from 'cohere-ai';
 
 /**
@@ -33,12 +33,20 @@ export async function retrieve(
   query: string,
   store: VectorStore,
   apiKey: string,
+  language: Language = 'en',
   topK: number = 20
 ): Promise<ScoredChunk[]> {
   const cohere = new CohereClient({ token: apiKey });
 
+  // embed-multilingual-v3.0 is required when language === 'fr' so that the query
+  // embedding is produced in the same semantic space as the FrenchVectorStore,
+  // which was indexed using the same multilingual model. Mixing models would
+  // corrupt cosine similarity scores and degrade retrieval quality.
+  const embeddingModel =
+    language === 'fr' ? 'embed-multilingual-v3.0' : 'embed-english-v3.0';
+
   const response = await cohere.embed({
-    model: 'embed-english-v3.0',
+    model: embeddingModel,
     inputType: 'search_query',
     texts: [query],
   });

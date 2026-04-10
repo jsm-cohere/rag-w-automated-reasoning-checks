@@ -1,3 +1,5 @@
+export type Language = 'en' | 'fr';
+
 export interface SourceReference {
   filename: string;
   chunkIndex: number;

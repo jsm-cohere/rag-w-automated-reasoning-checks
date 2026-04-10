@@ -7,6 +7,8 @@ import { QueryInput } from './components/QueryInput';
 import { ErrorBanner } from './components/ErrorBanner';
 import { LoadingIndicator } from './components/LoadingIndicator';
 import { PipelinePanel } from './components/PipelinePanel';
+import { LanguageToggle } from './components/LanguageToggle';
+import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { theme } from './styles/theme';
 
 const INITIAL_STEPS = [
@@ -20,7 +22,9 @@ function querySnippet(q: string): string {
   return words.length < q.trim().length ? words + '…' : words;
 }
 
-const App: React.FC = () => {
+const AppContent: React.FC = () => {
+  const { language, t } = useLanguage();
+
   const [messages, setMessages]       = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading]     = useState(false);
   const [error, setError]             = useState<string | null>(null);
@@ -33,28 +37,37 @@ const App: React.FC = () => {
 
   useEffect(() => {
     if (!apiKey) {
-      setError('Missing API key. Please set VITE_COHERE_API_KEY in your .env file.');
+      setError(t('missingApiKey'));
       setStoreLoading(false);
       return;
     }
-    loadVectorStore('/vector-store.json')
+    setStore(null);
+    setStoreLoading(true);
+    setError(null);
+
+    const storePath = language === 'fr' ? '/vector-store-fr.json' : '/vector-store.json';
+    loadVectorStore(storePath)
       .then(loaded => { setStore(loaded); setStoreLoading(false); })
       .catch((err: unknown) => {
         if (err instanceof VectorStoreError) {
           const msg = err.message.toLowerCase();
-          setError(
-            msg.includes('not found')
-              ? 'Vector store not found. Please run `npm run ingest` first.'
-              : msg.includes('malformed')
-              ? 'Vector store is corrupted. Please re-run `npm run ingest`.'
-              : err.message,
-          );
+          if (language === 'fr' && msg.includes('not found')) {
+            setError(t('frStoreNotFound'));
+          } else {
+            setError(
+              msg.includes('not found')
+                ? t('storeNotFound')
+                : msg.includes('malformed')
+                ? t('storeCorrupted')
+                : err.message,
+            );
+          }
         } else {
-          setError('Failed to load vector store.');
+          setError(t('storeLoadFailed'));
         }
         setStoreLoading(false);
       });
-  }, []);
+  }, [language]);
 
   const handleQuery = async (query: string) => {
     if (!store || !apiKey) return;
@@ -88,7 +101,7 @@ const App: React.FC = () => {
     };
 
     try {
-      const result = await runQuery(query, store, apiKey, updateStep);
+      const result = await runQuery(query, store, apiKey, language, updateStep);
       setMessages(prev => [...prev, {
         id: crypto.randomUUID(),
         role: 'assistant',
@@ -119,10 +132,11 @@ const App: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: theme.bg, color: theme.textPrimary }}>
       {/* Header */}
-      <header style={{ flexShrink: 0, padding: '14px 20px', background: 'linear-gradient(135deg, #0d1117 0%, #161b22 100%)', borderBottom: `1px solid ${theme.border}` }}>
+      <header style={{ flexShrink: 0, padding: '14px 20px', background: 'linear-gradient(135deg, #0d1117 0%, #161b22 100%)', borderBottom: `1px solid ${theme.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <h1 style={{ margin: 0, fontSize: '18px', fontWeight: 700, background: theme.accentGradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
-          DefTech RAG Assistant
+          {t('appTitle')}
         </h1>
+        <LanguageToggle />
       </header>
 
       {/* Body */}
@@ -151,6 +165,14 @@ const App: React.FC = () => {
         </div>
       )}
     </div>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
   );
 };
 

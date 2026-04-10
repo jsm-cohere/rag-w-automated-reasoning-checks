@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { QueryTrace, StepStatus } from '../shared/types';
+import { useLanguage } from '../i18n/LanguageContext';
 import { theme } from '../styles/theme';
+
+import type { Translations } from '../i18n/translations';
 
 interface PipelinePanelProps {
   traces: QueryTrace[];
@@ -8,21 +11,21 @@ interface PipelinePanelProps {
   onToggle: () => void;
 }
 
-const STEP_META: Record<string, { icon: string; label: string; description: string }> = {
+const STEP_META: Record<string, { icon: string; labelKey: keyof Translations; descKey: keyof Translations }> = {
   embed: {
     icon: '🔍',
-    label: 'Semantic Search',
-    description: 'Embedding query & searching vector store',
+    labelKey: 'semanticSearch',
+    descKey: 'semanticSearchDesc',
   },
   rerank: {
     icon: '⚖️',
-    label: 'Reranking',
-    description: 'Scoring chunks with Cohere Rerank',
+    labelKey: 'reranking',
+    descKey: 'rerankingDesc',
   },
   generate: {
     icon: '✍️',
-    label: 'Generating Answer',
-    description: 'Synthesising response with Command model',
+    labelKey: 'generatingAnswer',
+    descKey: 'generatingAnswerDesc',
   },
 };
 
@@ -108,6 +111,7 @@ function StatusIcon({ status }: { status: StepStatus }) {
 }
 
 function TraceCard({ trace }: { trace: QueryTrace }) {
+  const { t } = useLanguage();
   const [expanded, setExpanded] = useState(true);
   const allDone = trace.steps.every(s => s.status === 'done' || s.status === 'error');
 
@@ -166,7 +170,9 @@ function TraceCard({ trace }: { trace: QueryTrace }) {
       {expanded && (
         <div style={{ padding: '8px 12px 10px', backgroundColor: theme.bg }}>
           {trace.steps.map((step, i) => {
-            const meta = STEP_META[step.id] ?? { icon: '⚙️', label: step.label, description: '' };
+            const meta = STEP_META[step.id] ?? { icon: '⚙️', labelKey: undefined, descKey: undefined };
+            const label = meta.labelKey ? t(meta.labelKey) : step.label;
+            const description = meta.descKey ? t(meta.descKey) : '';
             const isLast = i === trace.steps.length - 1;
             return (
               <div
@@ -209,7 +215,7 @@ function TraceCard({ trace }: { trace: QueryTrace }) {
                         transition: 'color 0.2s ease',
                       }}
                     >
-                      {meta.label}
+                      {label}
                     </span>
                   </div>
                   <p
@@ -220,7 +226,7 @@ function TraceCard({ trace }: { trace: QueryTrace }) {
                       lineHeight: '1.4',
                     }}
                   >
-                    {step.status === 'done' && step.detail ? step.detail : meta.description}
+                    {step.status === 'done' && step.detail ? step.detail : description}
                   </p>
                 </div>
               </div>
@@ -233,6 +239,7 @@ function TraceCard({ trace }: { trace: QueryTrace }) {
 }
 
 export const PipelinePanel: React.FC<PipelinePanelProps> = ({ traces, isOpen, onToggle }) => {
+  const { t } = useLanguage();
   return (
     <div
       style={{
@@ -277,7 +284,7 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({ traces, isOpen, on
               color: theme.textSecondary,
             }}
           >
-            Pipeline Activity
+            {t('pipelineActivity')}
           </span>
         )}
         {isOpen && (
@@ -304,7 +311,7 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({ traces, isOpen, on
                 lineHeight: '1.6',
               }}
             >
-              Pipeline steps will appear here as you ask questions.
+              {t('pipelineEmpty')}
             </p>
           )}
           {[...traces].reverse().map(trace => (

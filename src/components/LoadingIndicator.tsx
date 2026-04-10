@@ -1,7 +1,9 @@
 import React from 'react';
+import { useLanguage } from '../i18n/LanguageContext';
 import { theme } from '../styles/theme';
 
 export const LoadingIndicator: React.FC = () => {
+  const { t } = useLanguage();
   return (
     <>
       <style>{`
@@ -39,7 +41,7 @@ export const LoadingIndicator: React.FC = () => {
           role="status"
           aria-live="polite"
         >
-          Searching documents...
+          {t('searchingDocuments')}
         </span>
       </div>
     </>
