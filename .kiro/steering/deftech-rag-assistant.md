@@ -72,6 +72,7 @@ The app supports English and French via a two-vector-store design.
 - `LanguageContext` (in `src/i18n/LanguageContext.tsx`) provides `language`, `setLanguage`, and `t()` to all components
 - `t(key)` looks up `translations[language][key]`, falling back to `translations['en'][key]` when missing
 - Translation keys are defined in the `Translations` interface in `src/i18n/translations.ts`
+- For array-based content (e.g., suggested questions), use `Record<Language, string[]>` keyed by language instead of `t()`
 
 ### Model Selection at Query Time
 - `retriever.ts` selects the embedding model based on the active language:
@@ -108,7 +109,7 @@ All colours come from `src/styles/theme.ts`:
 | `App.tsx` | Owns all top-level state: `messages`, `isLoading`, `traces`, `panelOpen`, `store`, `error`, `language` |
 | `ChatWindow.tsx` | Accepts `isLoading` prop; renders `LoadingIndicator` inline when true |
 | `SourceList.tsx` | Accordion; each item expands to show `source.text` |
-| `QueryInput.tsx` | Suggested questions dropdown on focus; filters on type; submits on click or Enter |
+| `QueryInput.tsx` | Suggested questions dropdown on focus (bilingual — `Record<Language, string[]>`); filters on type; submits on click or Enter |
 | `PipelinePanel.tsx` | Collapsible to 40px strip; auto-opens on new query; traces in reverse chronological order |
 | `LanguageToggle.tsx` | Renders EN / FR buttons; reads `language` and `setLanguage` from `useLanguage()` |
 | `LanguageProvider` | Wraps component tree; supplies `language`, `setLanguage`, and `t()` via React context |
