@@ -47,7 +47,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
       };
 
   const handleIconClick = () => {
-    if (level === 'orange' || level === 'red') {
+    if (level) {
       setModalOpen(true);
     }
   };

@@ -87,11 +87,18 @@ export async function verify(
             'inaccuracies (imprecise or unsupported claims). Return a JSON object with "errors" ' +
             'and "inaccuracies" arrays. Each item must have a "quote" (the exact text from the ' +
             'response) and an "explanation" (why it is wrong or imprecise, referencing the source). ' +
-            'IMPORTANT: Source references such as filenames, chunk numbers, and source labels ' +
-            '(e.g. "source: filename.pdf, chunk 3") are system-provided metadata injected into ' +
-            'the context — they are NOT claims made by the response author. Do NOT flag source ' +
-            'attributions, filenames, or chunk references as errors or inaccuracies. Only evaluate ' +
-            'the factual substance of the response against the content of the source chunks.',
+            'CRITICAL RULES YOU MUST FOLLOW:\n' +
+            '1. Each source chunk is prefixed with metadata like "(source: filename.ext, chunk N)". ' +
+            'This metadata is PART OF THE CONTEXT the response author had access to. ' +
+            'If the response mentions a filename, document name, or chunk number that appears in ' +
+            'this metadata, that is a VALID reference — do NOT flag it.\n' +
+            '2. Do NOT flag references to filenames (e.g. "deftech_field_comms_manual.docx", ' +
+            '"fr_deftech_manuel_communications_terrain.pdf") as errors or inaccuracies. ' +
+            'These are real file names from the system.\n' +
+            '3. Do NOT flag chunk numbers or source attributions as errors or inaccuracies.\n' +
+            '4. Only flag statements where the FACTUAL CONTENT of the response contradicts or ' +
+            'is unsupported by the TEXTUAL CONTENT of the source chunks.\n' +
+            '5. If no errors or inaccuracies are found, return empty arrays.',
         },
         {
           role: 'user',
