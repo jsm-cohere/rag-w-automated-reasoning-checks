@@ -20,8 +20,10 @@ inclusion: manual
 | Embeddings — French (ingestion + query) | `embed-multilingual-v3.0` | `CohereClient` |
 | Reranking | `rerank-english-v3.0` | `CohereClient` |
 | Generation | `command-a-03-2025` | `CohereClientV2` |
+| Verification | `command-a-03-2025` | `CohereClientV2` |
 
 - The generator uses `CohereClientV2` with a `messages` array (`system` + `user` roles).
+- The verifier uses `CohereClientV2` with JSON Schema response format (`responseFormat: { type: 'json_object', jsonSchema: {...} }`) to guarantee structured output.
 - The embedder and reranker use `CohereClient` (v1 SDK).
 
 ## Key Conventions
@@ -45,9 +47,20 @@ inclusion: manual
 
 ### Pipeline Step Callbacks
 - `runQuery` accepts an optional `onStep: StepCallback` parameter
-- Step IDs: `'embed'`, `'rerank'`, `'generate'`
+- Step IDs: `'embed'`, `'rerank'`, `'generate'`, `'verify'`
 - Statuses: `'pending'` | `'loading'` | `'done'` | `'error'`
 - `App.tsx` creates a `QueryTrace` per query and updates it via `setTraces` in the callback
+- The `'verify'` step runs asynchronously after the answer is displayed — it does not block the response
+
+### Confidence Indicator
+- After the generator produces a response, a separate `verify()` call evaluates the answer against the source chunks
+- The verifier uses `command-a-03-2025` with JSON Schema mode to return structured errors/inaccuracies
+- Rerank relevance scores are used as a grounding quality signal (strong ≥0.7, moderate ≥0.3, weak <0.3)
+- Confidence levels: green (no errors, <3 inaccuracies, grounding not weak), orange (≥3 inaccuracies or weak grounding), red (≥1 error)
+- Weak grounding downgrades green → orange; red always wins regardless of grounding
+- The verifier prompt explicitly excludes source metadata (filenames, chunk numbers) from fact-checking
+- `ChatMessage.verification` lifecycle: `undefined` (not applicable), `null` (loading), `VerificationResult` (resolved)
+- On verification failure, defaults to green with empty errors/inaccuracies
 
 ## Bilingual Architecture
 
@@ -93,6 +106,8 @@ All colours come from `src/styles/theme.ts`:
   textSecondary: '#8b949e',
   border: '#30363d',
   error: '#f85149',
+  confidenceGreen: '#3fb950',
+  confidenceOrange: '#d29922',
 }
 ```
 
@@ -106,8 +121,12 @@ All colours come from `src/styles/theme.ts`:
 
 | Component | Notes |
 |---|---|
-| `App.tsx` | Owns all top-level state: `messages`, `isLoading`, `traces`, `panelOpen`, `store`, `error`, `language` |
+| `App.tsx` | Owns all top-level state: `messages`, `isLoading`, `traces`, `panelOpen`, `store`, `error`, `language`; orchestrates async verification after response display |
 | `ChatWindow.tsx` | Accepts `isLoading` prop; renders `LoadingIndicator` inline when true |
+| `MessageBubble.tsx` | Renders message content, sources, and confidence indicator (ConfidenceIcon + HoverTooltip + DetailModal) for assistant messages |
+| `ConfidenceIcon.tsx` | SVG icon: green circle/orange triangle/red octagon, gray pulse when loading; positioned top-right of bubble |
+| `HoverTooltip.tsx` | Shows error/inaccuracy counts and grounding quality on hover |
+| `DetailModal.tsx` | Focus-trapping dialog with errors, inaccuracies, and per-chunk rerank scores |
 | `SourceList.tsx` | Accordion; each item expands to show `source.text` |
 | `QueryInput.tsx` | Suggested questions dropdown on focus (bilingual — `Record<Language, string[]>`); filters on type; submits on click or Enter |
 | `PipelinePanel.tsx` | Collapsible to 40px strip; auto-opens on new query; traces in reverse chronological order |
@@ -128,7 +147,10 @@ All colours come from `src/styles/theme.ts`:
 │   ├── components/
 │   │   ├── App.tsx
 │   │   ├── ChatWindow.tsx
+│   │   ├── ConfidenceIcon.tsx
+│   │   ├── DetailModal.tsx
 │   │   ├── ErrorBanner.tsx
+│   │   ├── HoverTooltip.tsx
 │   │   ├── LanguageToggle.tsx
 │   │   ├── LoadingIndicator.tsx
 │   │   ├── MessageBubble.tsx
@@ -146,7 +168,8 @@ All colours come from `src/styles/theme.ts`:
 │   │   ├── generator.ts
 │   │   ├── ragPipeline.ts
 │   │   ├── reranker.ts
-│   │   └── retriever.ts
+│   │   ├── retriever.ts
+│   │   └── verifier.ts
 │   ├── shared/
 │   │   ├── types.ts
 │   │   └── vectorStore.ts
