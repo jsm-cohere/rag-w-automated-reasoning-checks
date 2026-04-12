@@ -39,7 +39,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
         color: theme.textPrimary,
         border: `1px solid ${theme.border}`,
         borderRadius: '16px 16px 16px 4px',
-        padding: '10px 14px',
+        padding: hasVerification ? '10px 36px 10px 14px' : '10px 14px',
         maxWidth: '75%',
         fontSize: '14px',
         lineHeight: '1.5',

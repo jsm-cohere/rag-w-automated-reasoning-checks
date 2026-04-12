@@ -71,7 +71,9 @@ export async function verify(
     const cohere = new CohereClientV2({ token: apiKey });
 
     const chunkTexts = chunks
-      .map((chunk, i) => `[${i + 1}] ${chunk.text}`)
+      .map((chunk, i) =>
+        `[${i + 1}] (source: ${chunk.source.filename}, chunk ${chunk.source.chunkIndex})\n${chunk.text}`
+      )
       .join('\n\n');
 
     const response = await cohere.chat({
@@ -84,7 +86,12 @@ export async function verify(
             'Identify any errors (factually wrong statements that contradict the sources) and ' +
             'inaccuracies (imprecise or unsupported claims). Return a JSON object with "errors" ' +
             'and "inaccuracies" arrays. Each item must have a "quote" (the exact text from the ' +
-            'response) and an "explanation" (why it is wrong or imprecise, referencing the source).',
+            'response) and an "explanation" (why it is wrong or imprecise, referencing the source). ' +
+            'IMPORTANT: Source references such as filenames, chunk numbers, and source labels ' +
+            '(e.g. "source: filename.pdf, chunk 3") are system-provided metadata injected into ' +
+            'the context — they are NOT claims made by the response author. Do NOT flag source ' +
+            'attributions, filenames, or chunk references as errors or inaccuracies. Only evaluate ' +
+            'the factual substance of the response against the content of the source chunks.',
         },
         {
           role: 'user',
