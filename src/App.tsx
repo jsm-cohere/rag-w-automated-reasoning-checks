@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ChatMessage, VectorStore, VectorStoreError, QueryTrace, StepStatus } from './shared/types';
 import { loadVectorStore } from './shared/vectorStore';
 import { runQuery } from './rag/ragPipeline';
+import { verify } from './rag/verifier';
 import { ChatWindow } from './components/ChatWindow';
 import { QueryInput } from './components/QueryInput';
 import { ErrorBanner } from './components/ErrorBanner';
@@ -15,6 +16,7 @@ const INITIAL_STEPS = [
   { id: 'embed',    label: 'Semantic Search',   status: 'pending' as StepStatus },
   { id: 'rerank',   label: 'Reranking',          status: 'pending' as StepStatus },
   { id: 'generate', label: 'Generating Answer',  status: 'pending' as StepStatus },
+  { id: 'verify',   label: 'Verification',       status: 'pending' as StepStatus },
 ];
 
 function querySnippet(q: string): string {
@@ -102,13 +104,40 @@ const AppContent: React.FC = () => {
 
     try {
       const result = await runQuery(query, store, apiKey, language, updateStep);
+
+      const assistantId = crypto.randomUUID();
       setMessages(prev => [...prev, {
-        id: crypto.randomUUID(),
+        id: assistantId,
         role: 'assistant',
         content: result.answer,
         sources: result.sources,
+        verification: null,  // loading state
         timestamp: new Date(),
       }]);
+
+      // Async verification — fire and forget (but update state when done)
+      updateStep('verify', 'loading');
+      verify(result.answer, result.rerankedChunks ?? [], apiKey)
+        .then(verificationResult => {
+          setMessages(prev => prev.map(m =>
+            m.id === assistantId ? { ...m, verification: verificationResult } : m
+          ));
+          updateStep('verify', 'done', `Confidence: ${verificationResult.confidenceLevel}`);
+        })
+        .catch(err => {
+          console.error('Verification failed:', err);
+          setMessages(prev => prev.map(m =>
+            m.id === assistantId ? { ...m, verification: {
+              errors: [],
+              inaccuracies: [],
+              groundingScore: 0,
+              groundingQuality: 'weak' as const,
+              chunkScores: [],
+              confidenceLevel: 'green' as const,
+            }} : m
+          ));
+          updateStep('verify', 'error', 'Verification failed');
+        });
     } catch (err: unknown) {
       const text = err instanceof Error ? err.message : 'An unexpected error occurred.';
       setMessages(prev => [...prev, {

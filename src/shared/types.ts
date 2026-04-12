@@ -27,17 +27,42 @@ export interface VectorStore {
   chunks: EmbeddedChunk[];
 }
 
+export type ConfidenceLevel = 'green' | 'orange' | 'red';
+export type GroundingQuality = 'strong' | 'moderate' | 'weak';
+
+export interface VerificationIssue {
+  quote: string;
+  explanation: string;
+}
+
+export interface ChunkScore {
+  filename: string;
+  chunkIndex: number;
+  relevanceScore: number;
+}
+
+export interface VerificationResult {
+  errors: VerificationIssue[];
+  inaccuracies: VerificationIssue[];
+  groundingScore: number;
+  groundingQuality: GroundingQuality;
+  chunkScores: ChunkScore[];
+  confidenceLevel: ConfidenceLevel;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   sources?: SourceReference[];
+  verification?: VerificationResult | null;
   timestamp: Date;
 }
 
 export interface RAGResult {
   answer: string;
   sources: SourceReference[];
+  rerankedChunks?: ScoredChunk[];
 }
 
 export interface GeneratorResponse {

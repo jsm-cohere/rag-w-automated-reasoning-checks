@@ -6,4 +6,6 @@ export const theme = {
   textSecondary: '#8b949e',
   border: '#30363d',
   error: '#f85149',
+  confidenceGreen: '#3fb950',
+  confidenceOrange: '#d29922',
 } as const;

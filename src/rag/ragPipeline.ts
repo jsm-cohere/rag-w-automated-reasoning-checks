@@ -26,5 +26,5 @@ export async function runQuery(
   const result = await generate(query, reranked, apiKey);
   notify('generate', 'done', `Answer generated`);
 
-  return result;
+  return { ...result, rerankedChunks: reranked };
 }

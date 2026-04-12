@@ -27,6 +27,11 @@ const STEP_META: Record<string, { icon: string; labelKey: keyof Translations; de
     labelKey: 'generatingAnswer',
     descKey: 'generatingAnswerDesc',
   },
+  verify: {
+    icon: '🔎',
+    labelKey: 'verifyStepLabel',
+    descKey: 'verifyStepDesc',
+  },
 };
 
 function StatusIcon({ status }: { status: StepStatus }) {
