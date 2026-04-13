@@ -67,7 +67,7 @@
           <mxGeometry height="60" width="120" x="170" y="50" as="geometry" />
         </mxCell>
         <mxCell id="iTM7MCxYP1lm-hf-JmyQ-288" parent="1" style="swimlane;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=13;rounded=1;arcSize=8;" value="Query Flow (runtime — in browser)" vertex="1">
-          <mxGeometry height="680" width="520" x="1750" y="1380" as="geometry" />
+          <mxGeometry height="740" width="520" x="1750" y="1380" as="geometry" />
         </mxCell>
         <mxCell id="iTM7MCxYP1lm-hf-JmyQ-289" parent="iTM7MCxYP1lm-hf-JmyQ-288" style="shape=actor;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="" vertex="1">
           <mxGeometry height="50" width="60" x="220" y="40" as="geometry" />
@@ -99,8 +99,8 @@
         <mxCell id="iTM7MCxYP1lm-hf-JmyQ-298" parent="iTM7MCxYP1lm-hf-JmyQ-288" style="rounded=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="generator.ts&#xa;Cohere command-a-03-2025" vertex="1">
           <mxGeometry height="50" width="180" x="160" y="445" as="geometry" />
         </mxCell>
-        <mxCell id="iTM7MCxYP1lm-hf-JmyQ-299" parent="iTM7MCxYP1lm-hf-JmyQ-288" style="rounded=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontStyle=1;" value="💬 Answer + Sources&#xa;+ 🔴🟠🟢 Confidence Indicator" vertex="1">
-          <mxGeometry height="40" width="210" x="155" y="625" as="geometry" />
+        <mxCell id="iTM7MCxYP1lm-hf-JmyQ-299" parent="iTM7MCxYP1lm-hf-JmyQ-288" style="rounded=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontStyle=1;" value="💬 Answer + Sources&#xa;+ 🔴🟠🟢 Verdict Indicator&#xa;(VALID / INVALID / LOW_CONFIDENCE)" vertex="1">
+          <mxGeometry height="50" width="240" x="140" y="670" as="geometry" />
         </mxCell>
         <mxCell id="iTM7MCxYP1lm-hf-JmyQ-300" edge="1" parent="iTM7MCxYP1lm-hf-JmyQ-288" source="iTM7MCxYP1lm-hf-JmyQ-289" target="iTM7MCxYP1lm-hf-JmyQ-291">
           <mxGeometry relative="1" as="geometry" />
@@ -129,14 +129,46 @@
         <mxCell id="iTM7MCxYP1lm-hf-JmyQ-308" edge="1" parent="iTM7MCxYP1lm-hf-JmyQ-288" source="iTM7MCxYP1lm-hf-JmyQ-298" target="iTM7MCxYP1lm-hf-JmyQ-299" value="answer">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="iTM7MCxYP1lm-hf-JmyQ-309" parent="iTM7MCxYP1lm-hf-JmyQ-288" style="rounded=1;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;dashed=1;" value="verifier.ts (async)&#xa;command-a-03-2025&#xa;+ rerank grounding scores" vertex="1">
-          <mxGeometry height="55" width="180" x="160" y="520" as="geometry" />
+        <mxCell id="iTM7MCxYP1lm-hf-JmyQ-309" parent="iTM7MCxYP1lm-hf-JmyQ-288" style="rounded=1;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;dashed=1;" value="verifier.ts (async)&#xa;routes to automated reasoning&#xa;or LLM-as-judge fallback" vertex="1">
+          <mxGeometry height="45" width="200" x="10" y="510" as="geometry" />
         </mxCell>
         <mxCell id="iTM7MCxYP1lm-hf-JmyQ-310" edge="1" parent="iTM7MCxYP1lm-hf-JmyQ-288" source="iTM7MCxYP1lm-hf-JmyQ-298" style="dashed=1;fontSize=10;strokeColor=#d6b656;" target="iTM7MCxYP1lm-hf-JmyQ-309" value="async">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="iTM7MCxYP1lm-hf-JmyQ-311" edge="1" parent="iTM7MCxYP1lm-hf-JmyQ-288" source="iTM7MCxYP1lm-hf-JmyQ-309" style="dashed=1;fontSize=10;strokeColor=#d6b656;" target="iTM7MCxYP1lm-hf-JmyQ-299" value="confidence level">
+        <mxCell id="iTM7MCxYP1lm-hf-JmyQ-311" edge="1" parent="iTM7MCxYP1lm-hf-JmyQ-288" source="ar-smt-validator" style="dashed=1;fontSize=10;strokeColor=#d6b656;" target="iTM7MCxYP1lm-hf-JmyQ-299" value="verdict">
           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Automated Reasoning: translator.ts -->
+        <mxCell id="ar-translator" parent="iTM7MCxYP1lm-hf-JmyQ-288" style="rounded=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=9;dashed=1;" value="translator.ts&#xa;Cohere command-a-03-2025 ×3&#xa;answer → claims" vertex="1">
+          <mxGeometry height="45" width="170" x="230" y="510" as="geometry" />
+        </mxCell>
+        <!-- Automated Reasoning: smtValidator.ts -->
+        <mxCell id="ar-smt-validator" parent="iTM7MCxYP1lm-hf-JmyQ-288" style="rounded=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=9;dashed=1;" value="smtValidator.ts&#xa;Z3 SMT solver (WASM)&#xa;per-rule checking" vertex="1">
+          <mxGeometry height="45" width="170" x="230" y="570" as="geometry" />
+        </mxCell>
+        <!-- policy.json feeds into translator and SMT -->
+        <mxCell id="ar-policy" parent="iTM7MCxYP1lm-hf-JmyQ-288" style="shape=cylinder3;whiteSpace=wrap;boundedLbl=1;size=8;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" value="policy.json&#xa;(frozen)" vertex="1">
+          <mxGeometry height="40" width="90" x="420" y="545" as="geometry" />
+        </mxCell>
+        <!-- Edge: verifier → translator -->
+        <mxCell id="ar-edge-v-t" edge="1" parent="iTM7MCxYP1lm-hf-JmyQ-288" source="iTM7MCxYP1lm-hf-JmyQ-309" style="dashed=1;fontSize=9;strokeColor=#6c8ebf;" target="ar-translator" value="answer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Edge: translator → smtValidator -->
+        <mxCell id="ar-edge-t-s" edge="1" parent="iTM7MCxYP1lm-hf-JmyQ-288" source="ar-translator" style="dashed=1;fontSize=9;strokeColor=#6c8ebf;" target="ar-smt-validator" value="claims">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Edge: policy → translator -->
+        <mxCell id="ar-edge-p-t" edge="1" parent="iTM7MCxYP1lm-hf-JmyQ-288" source="ar-policy" style="dashed=1;fontSize=9;strokeColor=#d6b656;" target="ar-translator" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Edge: policy → smtValidator -->
+        <mxCell id="ar-edge-p-s" edge="1" parent="iTM7MCxYP1lm-hf-JmyQ-288" source="ar-policy" style="dashed=1;fontSize=9;strokeColor=#d6b656;" target="ar-smt-validator" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- LLM-as-judge fallback label -->
+        <mxCell id="ar-fallback-label" parent="iTM7MCxYP1lm-hf-JmyQ-288" style="text;html=0;fontSize=8;fontStyle=2;align=left;fillColor=none;strokeColor=none;" value="fallback: LLM-as-judge&#xa;(command-a-03-2025)" vertex="1">
+          <mxGeometry height="25" width="130" x="20" y="560" as="geometry" />
         </mxCell>
         <mxCell id="iTM7MCxYP1lm-hf-JmyQ-312" parent="iTM7MCxYP1lm-hf-JmyQ-288" style="text;whiteSpace=wrap;html=1;align=center;" value="👤 User" vertex="1">
           <mxGeometry height="30" width="80" x="210" y="60" as="geometry" />
@@ -186,6 +218,37 @@
         </mxCell>
         <mxCell id="iTM7MCxYP1lm-hf-JmyQ-323" parent="iTM7MCxYP1lm-hf-JmyQ-317" style="text;fontSize=10;fontStyle=2;align=left;" value="- - - Intersection" vertex="1">
           <mxGeometry height="20" width="160" x="20" y="172" as="geometry" />
+        </mxCell>
+        <!-- Policy Authoring Offline Flow -->
+        <mxCell id="ar-offline-swim" parent="1" style="swimlane;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=13;rounded=1;arcSize=8;" value="Policy Authoring (offline, one-time)" vertex="1">
+          <mxGeometry height="200" width="460" x="1250" y="2010" as="geometry" />
+        </mxCell>
+        <mxCell id="ar-off-cli" parent="ar-offline-swim" style="rounded=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="scripts/author-policy.ts&#xa;(tsx)" vertex="1">
+          <mxGeometry height="45" width="160" x="20" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="ar-off-cohere" parent="ar-offline-swim" style="rounded=1;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" value="Cohere Command&#xa;command-a-03-2025" vertex="1">
+          <mxGeometry height="40" width="140" x="20" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ar-off-draft" parent="ar-offline-swim" style="rounded=1;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" value="Draft policy.json&#xa;(0.1.0-draft)" vertex="1">
+          <mxGeometry height="40" width="120" x="200" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ar-off-review" parent="ar-offline-swim" style="rounded=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" value="👤 Human Review" vertex="1">
+          <mxGeometry height="35" width="110" x="340" y="55" as="geometry" />
+        </mxCell>
+        <mxCell id="ar-off-frozen" parent="ar-offline-swim" style="shape=cylinder3;whiteSpace=wrap;boundedLbl=1;size=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" value="📦 public/policy.json&#xa;(frozen)" vertex="1">
+          <mxGeometry height="45" width="120" x="335" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ar-off-e1" edge="1" parent="ar-offline-swim" source="ar-off-cli" target="ar-off-cohere">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar-off-e2" edge="1" parent="ar-offline-swim" source="ar-off-cohere" target="ar-off-draft">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar-off-e3" edge="1" parent="ar-offline-swim" source="ar-off-draft" target="ar-off-review">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar-off-e4" edge="1" parent="ar-offline-swim" source="ar-off-review" target="ar-off-frozen">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

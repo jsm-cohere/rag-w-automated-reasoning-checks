@@ -1,4 +1,11 @@
 .env
-vector-store.json
 node_modules
 dist
+
+# Generated vector stores
+public/vector-store.json
+public/vector-store-fr.json
+
+# Z3 WASM files (copied from node_modules at setup)
+public/z3-built.js
+public/z3-built.wasm
