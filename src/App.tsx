@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChatMessage, VectorStore, VectorStoreError, QueryTrace, StepStatus } from './shared/types';
+import type { PolicyFile } from './shared/policySchema';
 import { loadVectorStore } from './shared/vectorStore';
 import { runQuery } from './rag/ragPipeline';
 import { verify } from './rag/verifier';
@@ -34,6 +35,7 @@ const AppContent: React.FC = () => {
   const [storeLoading, setStoreLoading] = useState(true);
   const [traces, setTraces]           = useState<QueryTrace[]>([]);
   const [panelOpen, setPanelOpen]     = useState(true);
+  const [policy, setPolicy]           = useState<PolicyFile | null>(null);
 
   const apiKey = import.meta.env.VITE_COHERE_API_KEY as string | undefined;
 
@@ -69,6 +71,11 @@ const AppContent: React.FC = () => {
         }
         setStoreLoading(false);
       });
+
+    fetch('/policy.json')
+      .then(res => { if (res.ok) return res.json(); throw new Error('not found'); })
+      .then(json => setPolicy(json as PolicyFile))
+      .catch(() => setPolicy(null));
   }, [language]);
 
   const handleQuery = async (query: string) => {
@@ -117,7 +124,7 @@ const AppContent: React.FC = () => {
 
       // Async verification — fire and forget (but update state when done)
       updateStep('verify', 'loading');
-      verify(result.answer, result.rerankedChunks ?? [], apiKey)
+      verify(result.answer, result.rerankedChunks ?? [], apiKey, policy ?? undefined)
         .then(verificationResult => {
           setMessages(prev => prev.map(m =>
             m.id === assistantId ? { ...m, verification: verificationResult } : m

@@ -17,6 +17,31 @@ function buildSummaryLines(
 ): string[] {
   const lines: string[] = [];
 
+  // Automated reasoning path
+  if (result.verdict) {
+    const verdictLabel =
+      result.verdict === 'VALID' ? t('verdictValid')
+        : result.verdict === 'INVALID' ? t('verdictInvalid')
+        : t('verdictLowConfidence');
+    lines.push(`${t('verdict')}: ${verdictLabel}`);
+
+    if (result.verdict === 'LOW_CONFIDENCE' && result.confidenceScore !== undefined) {
+      lines.push(`${t('confidenceScoreLabel')}: ${Math.round(result.confidenceScore * 100)}%`);
+    }
+
+    const supporting = result.supportingRules?.length ?? 0;
+    const contradicting = result.contradictingRules?.length ?? 0;
+    if (supporting > 0) {
+      lines.push(`${supporting} ${t('supportingRules')}`);
+    }
+    if (contradicting > 0) {
+      lines.push(`${contradicting} ${t('contradictingRules')}`);
+    }
+
+    return lines;
+  }
+
+  // Old LLM-as-judge path
   if (level === 'green') {
     lines.push(t('noIssuesFound'));
   } else if (level === 'orange') {

@@ -1,0 +1,63 @@
+{
+  "version": "1.0.0",
+  "description": "DefTech Field Communications & Contingency Policy",
+  "variables": [
+    {
+      "name": "networkReadinessLevelCount",
+      "type": "number",
+      "description": "Number of network readiness levels defined"
+    },
+    {
+      "name": "nrl4RequiresFallback",
+      "type": "boolean",
+      "description": "Whether NRL-4 (Denied) requires fallback procedures"
+    },
+    {
+      "name": "nrl3RequiresPriorityTraffic",
+      "type": "boolean",
+      "description": "Whether NRL-3 (Degraded) requires priority-only traffic"
+    },
+    {
+      "name": "planningStageCount",
+      "type": "number",
+      "description": "Number of stages in the planning cycle"
+    },
+    {
+      "name": "branchCount",
+      "type": "number",
+      "description": "Number of contingency branches produced"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "description": "There are exactly 4 network readiness levels",
+      "expression": "networkReadinessLevelCount == 4",
+      "variables": ["networkReadinessLevelCount"]
+    },
+    {
+      "id": "R2",
+      "description": "NRL-4 (Denied) requires analog fallback or offline procedures",
+      "expression": "nrl4RequiresFallback",
+      "variables": ["nrl4RequiresFallback"]
+    },
+    {
+      "id": "R3",
+      "description": "NRL-3 (Degraded) requires priority-only traffic",
+      "expression": "nrl3RequiresPriorityTraffic",
+      "variables": ["nrl3RequiresPriorityTraffic"]
+    },
+    {
+      "id": "R4",
+      "description": "Planning cycle has exactly 5 stages",
+      "expression": "planningStageCount == 5",
+      "variables": ["planningStageCount"]
+    },
+    {
+      "id": "R5",
+      "description": "Planning teams should produce exactly 3 branches",
+      "expression": "branchCount == 3",
+      "variables": ["branchCount"]
+    }
+  ]
+}

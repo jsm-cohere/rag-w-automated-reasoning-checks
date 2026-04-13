@@ -6,6 +6,9 @@ import type {
   VerificationIssue,
   ChunkScore,
 } from '../shared/types';
+import type { PolicyFile, SMTResult, VerificationInput } from '../shared/policySchema';
+import { translate } from './translator';
+import { validateSMT } from './smtValidator';
 import { CohereClientV2 } from 'cohere-ai';
 
 export function computeGroundingScore(chunks: ScoredChunk[]): number {
@@ -21,6 +24,13 @@ export function classifyGroundingQuality(score: number): GroundingQuality {
 }
 
 export function classifyConfidenceLevel(result: VerificationResult): ConfidenceLevel {
+  // When automated reasoning ran, use the verdict to determine the icon
+  if (result.verdict) {
+    if (result.verdict === 'VALID') return 'green';
+    if (result.verdict === 'INVALID') return 'red';
+    return 'orange'; // LOW_CONFIDENCE
+  }
+  // Legacy LLM-as-judge path
   if (result.errors.length >= 1) return 'red';
   if (result.inaccuracies.length >= 3) return 'orange';
   if (result.groundingQuality === 'weak') return 'orange';
@@ -54,10 +64,69 @@ export function parseVerificationResponse(
   };
 }
 
+/**
+ * Maps an SMTResult to a VerificationResult, populating both the new automated
+ * reasoning fields and the existing backward-compatible fields.
+ */
+function mapSMTResultToVerificationResult(
+  smtResult: SMTResult,
+  groundingScore: number,
+  groundingQuality: GroundingQuality,
+  chunkScores: ChunkScore[],
+  policy: PolicyFile
+): VerificationResult {
+  let confidenceLevel: ConfidenceLevel;
+  let mappedGroundingQuality: GroundingQuality;
+  let errors: VerificationIssue[];
+
+  switch (smtResult.verdict) {
+    case 'VALID':
+      confidenceLevel = 'green';
+      mappedGroundingQuality = 'strong';
+      errors = [];
+      break;
+    case 'INVALID':
+      confidenceLevel = 'red';
+      mappedGroundingQuality = 'weak';
+      errors = smtResult.contradictingRules.map((ruleId) => ({
+        quote: ruleId,
+        explanation: smtResult.counterexample || ruleId,
+      }));
+      break;
+    case 'LOW_CONFIDENCE':
+    default:
+      confidenceLevel = 'orange';
+      mappedGroundingQuality = 'moderate';
+      errors = [];
+      break;
+  }
+
+  return {
+    errors,
+    inaccuracies: [],
+    groundingScore,
+    groundingQuality: mappedGroundingQuality,
+    chunkScores,
+    confidenceLevel,
+    verdict: smtResult.verdict,
+    confidenceScore: smtResult.confidenceScore,
+    supportingRules: smtResult.supportingRules,
+    contradictingRules: smtResult.contradictingRules,
+    counterexample: smtResult.counterexample,
+    rawAssignments: smtResult.rawAssignments,
+    policyUsed: {
+      description: policy.description,
+      rules: policy.rules.map((r) => ({ id: r.id, description: r.description })),
+      variables: policy.variables.map((v) => ({ name: v.name, description: v.description })),
+    },
+  };
+}
+
 export async function verify(
   answer: string,
   chunks: ScoredChunk[],
-  apiKey: string
+  apiKey: string,
+  policy?: PolicyFile
 ): Promise<VerificationResult> {
   const groundingScore = computeGroundingScore(chunks);
   const groundingQuality = classifyGroundingQuality(groundingScore);
@@ -67,6 +136,27 @@ export async function verify(
     relevanceScore: chunk.score,
   }));
 
+  // Automated reasoning path when a PolicyFile is provided
+  if (policy) {
+    try {
+      const translationResult = await translate(answer, chunks, policy, apiKey);
+
+      // Check if translation returned LOW_CONFIDENCE (SMTResult with verdict property)
+      if ('verdict' in translationResult) {
+        const smtResult = translationResult as SMTResult;
+        return mapSMTResultToVerificationResult(smtResult, groundingScore, groundingQuality, chunkScores, policy);
+      }
+
+      // Otherwise it's a VerificationInput — run SMT validation
+      const smtResult = await validateSMT(translationResult as VerificationInput, policy);
+      return mapSMTResultToVerificationResult(smtResult, groundingScore, groundingQuality, chunkScores, policy);
+    } catch (error) {
+      // Z3 initialization failure or other errors — fall back to LLM-as-judge
+      console.warn(`Z3 initialization failed, falling back to LLM-as-judge: ${error}`);
+    }
+  }
+
+  // LLM-as-judge path (existing behavior, also used as fallback)
   try {
     const cohere = new CohereClientV2({ token: apiKey });
 

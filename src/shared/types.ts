@@ -48,6 +48,23 @@ export interface VerificationResult {
   groundingQuality: GroundingQuality;
   chunkScores: ChunkScore[];
   confidenceLevel: ConfidenceLevel;
+
+  // Optional fields (populated when PolicyFile is used)
+  verdict?: 'VALID' | 'INVALID' | 'LOW_CONFIDENCE';
+  confidenceScore?: number;
+  supportingRules?: string[];
+  contradictingRules?: string[];
+  counterexample?: string;
+  rawAssignments?: {
+    premises: { variableName: string; value: string | number | boolean }[];
+    claims: { variableName: string; value: string | number | boolean }[];
+  };
+  /** The policy file used for verification (for UI display). */
+  policyUsed?: {
+    description: string;
+    rules: { id: string; description: string }[];
+    variables: { name: string; description?: string }[];
+  };
 }
 
 export interface ChatMessage {
